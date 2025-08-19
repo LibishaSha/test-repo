@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:db="http://www.mulesoft.org/schema/mule/db"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+	<http:listener-config name="HTTP_Listener_config" doc:name="HTTP Listener config" doc:id="7f93af32-291c-4cc3-8503-c293f162af4c" >
+		<http:listener-connection host="localhost" port="8081" />
+	</http:listener-config>
+	<db:config name="Database_Config" doc:name="Database Config" doc:id="d7d8c558-4a7e-4752-b81e-777cfd902cf4" >
+		<db:my-sql-connection host="iltdb.mule-training.com" port="3306" user="mule" password="mule" database="training" />
+	</db:config>
+	<flow name="getFlights" doc:id="289a3c27-a620-4ad4-af89-066888b3d7fb" >
+		<db:select doc:name="Select" doc:id="c0ca240e-f67e-4d18-88b1-78ed1df6028c" config-ref="Database_Config">
+			<db:sql ><![CDATA[SELECT * FROM american;]]></db:sql>
+		</db:select>
+		<ee:transform doc:name="Transform Message" doc:id="f540d026-a08f-4dd4-96cb-e1fdae1136c9" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload map ( payload01 , indexOfPayload01 ) -> {
+	ID: payload01.ID,
+	code: (payload01.code1 default "") ++ (payload01.code2 default ""),
+	price: payload01.price default 0,
+	departureDate: payload01.takeOffDate as String default "",
+	origin: payload01.fromAirport default "",
+	destination: payload01.toAirport default "",
+	emptySeats: payload01.totalSeats default 0,
+	plane: {
+		"type": payload01.planeType default ""
+	}
+}]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO" doc:name="Logger" doc:id="25e0342f-8c6e-483b-840f-046fe618bb1d" />
+	</flow>
+	<flow name="getFlightsByID" doc:id="f5a5f7d7-7c69-4bdb-8612-f279681e9a70" >
+		<db:select doc:name="Select" doc:id="ea453cc6-a604-49fc-a96a-1f10b5f03053" config-ref="Database_Config" >
+			<db:sql ><![CDATA[SELECT * 
+FROM american
+WHERE ID = :ID]]></db:sql>
+			<db:input-parameters ><![CDATA[#[{'ID' : attributes.uriParams.ID}]]]></db:input-parameters>
+		</db:select>
+		<ee:transform doc:name="Transform Message" doc:id="47974b05-cbbb-4a73-a99b-224d6fae874b" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload map ( payload01 , indexOfPayload01 ) -> {
+	ID: payload01.ID,
+	code: (payload01.code1 default "") ++ (payload01.code2 default ""),
+	price: payload01.price default 0,
+	departureDate: payload01.takeOffDate as String default "",
+	origin: payload01.fromAirport default "",
+	destination: payload01.toAirport default "",
+	emptySeats: payload01.totalSeats default 0,
+	plane: {
+		"type": payload01.planeType default ""
+	}
+}]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO" doc:name="Logger" doc:id="eeaa3198-4bd7-49b3-a62e-3eb1ea19b2c8" />
+	</flow>
+	<flow name="postFlights" doc:id="e8b58e97-d307-4780-a884-037e5bed7b03" >
+		<set-payload value="Flight Added (But not Really!)" doc:name="Set Payload" doc:id="1ed0eb0e-25c5-47ec-8112-e92745233fdf" />
+		<logger level="INFO" doc:name="Logger" doc:id="e801f448-9708-4fd8-8fb2-41d233bc64e7" />
+	</flow>
+	<flow name="deleteFlightsByID" doc:id="8093328d-2811-4ca7-be70-9a8143f553aa" >
+		<set-payload value="Flight Deleted ! (But not Really!)" doc:name="Set Payload" doc:id="8934d415-9fe2-4f2c-b020-7063efdda9cc" />
+		<logger level="INFO" doc:name="Logger" doc:id="4d85b32b-2431-46c5-a1fa-12d64a35a0d3" />
+	</flow>
+	<flow name="putFlightByID" doc:id="ab3a81c3-bf6d-4cc0-b88d-6637196439de" >
+		<set-payload value="'Flight Updated ! (But not Really!)'" doc:name="Set Payload" doc:id="0bc6699d-23e2-4f52-b6a7-11cf4f6a75ef" />
+		<logger level="INFO" doc:name="Logger" doc:id="1e73bbe2-9656-4ce1-a490-e0d26d1a25b5" />
+	</flow>
+	<flow name="patchFlightByID1" doc:id="2f192e17-3811-4d02-aae1-b7e044cdfe71" >
+		<set-payload value="'Flight Updated ! (But not Really!)'" doc:name="Set Payload" doc:id="724a47a6-63a8-467f-bd51-26f52d2089b5" />
+		<logger level="INFO" doc:name="Logger" doc:id="e3577d02-d101-43d3-8305-6900d0d4b66b" />
+	</flow>
+</mule>
